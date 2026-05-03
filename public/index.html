@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Intelligence Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --primary: #0f766e;
+      --primary-light: #d6f2ef;
+      --bg: #f4f6ef;
+      --surface: #ffffff;
+      --text: #151a14;
+      --text-muted: #4d5b46;
+      --border: #d4ddc7;
+      --shadow: 0 10px 35px rgba(36, 54, 28, 0.08);
+      --radius: 12px;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--primary);
+    }
+
+    .header-status {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--primary-light);
+      border-radius: 4px;
+      color: var(--primary);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0 24px;
+    }
+
+    .tab {
+      flex: 0 0 auto;
+      padding: 14px 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab:hover {
+      color: var(--text);
+      background: rgba(15, 118, 110, 0.05);
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .main-area {
+      background: var(--bg);
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .search-box {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .list-item {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .list-item:hover {
+      background: rgba(15, 118, 110, 0.05);
+    }
+
+    .list-item.active {
+      background: var(--primary-light);
+      border-left: 3px solid var(--primary);
+      padding-left: 9px;
+    }
+
+    .list-item-title {
+      font-weight: 500;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .list-item-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .message-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    .message-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .message-text {
+      font-size: 14px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: #eef5e4;
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: #e5f1d6;
+      border-color: #a7bb97;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: #0a665f;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📱 WhatsApp Intelligence Dashboard</h1>
+      <div class="header-status">
+        <span class="status-badge">
+          <span class="status-dot"></span> Connected
+        </span>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="chats">Chats</button>
+      <button class="tab" data-tab="messages">Messages</button>
+      <button class="tab" data-tab="contacts">Contacts</button>
+      <button class="tab" data-tab="transcribe">Transcribe Audio</button>
+    </div>
+
+    <div class="content">
+      <!-- CHATS TAB -->
+      <div class="tab-content active" data-panel="chats">
+        <div class="sidebar">
+          <div class="search-box">
+            <input type="text" id="chatSearch" placeholder="Search chats..." />
+          </div>
+          <div id="chatsList" style="flex: 1; overflow-y: auto;">
+            <div style="padding: 20px; text-align: center; color: var(--text-muted);">
+              Loading chats...
+            </div>
+          </div>
+        </div>
+        <div class="main-area">
+          <div id="chatDetail" class="empty-state">
+            <p>Select a chat to view details</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- MESSAGES TAB -->
+      <div class="tab-content" data-panel="messages">
+        <div class="sidebar">
+          <div class="search-box">
+            <input type="text" id="messageSearch" placeholder="Search messages..." />
+          </div>
+          <div id="messagesList" style="flex: 1; overflow-y: auto;">
+            <div style="padding: 20px; text-align: center; color: var(--text-muted);">
+              No messages
+            </div>
+          </div>
+        </div>
+        <div class="main-area">
+          <div id="messageDetail" class="empty-state">
+            <p>Select a message to view context</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTACTS TAB -->
+      <div class="tab-content" data-panel="contacts">
+        <div class="sidebar">
+          <div class="search-box">
+            <input type="text" id="contactSearch" placeholder="Search contacts..." />
+          </div>
+          <div id="contactsList" style="flex: 1; overflow-y: auto;">
+            <div style="padding: 20px; text-align: center; color: var(--text-muted);">
+              Search to find contacts
+            </div>
+          </div>
+        </div>
+        <div class="main-area">
+          <div id="contactDetail" class="empty-state">
+            <p>Select a contact to view details</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRANSCRIBE TAB -->
+      <div class="tab-content" data-panel="transcribe">
+        <div style="width: 100%; display: flex; flex-direction: column;">
+          <div class="main-area" style="flex: 1;">
+            <div class="card">
+              <h2>🎙️ Audio Transcription</h2>
+              <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);">
+                Upload an audio file to convert speech to text. Supports .opus, .ogg, .wav, .mp3, .m4a and more.
+              </p>
+
+              <div style="margin-bottom: 16px;">
+                <label style="display: block; margin-bottom: 6px; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+                  Audio File
+                </label>
+                <input id="audioFile" type="file" accept=".opus,.ogg,.webm,.wav,.mp3,.m4a,.mpeg,.aac" />
+              </div>
+
+              <div style="margin-bottom: 16px;">
+                <label style="display: block; margin-bottom: 6px; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+                  Speaker Label (optional)
+                </label>
+                <input id="speaker" type="text" placeholder="e.g. John Doe" />
+              </div>
+
+              <div class="button-group">
+                <button id="transcribeBtn" class="primary">Transcribe</button>
+                <button id="clearTranscribeBtn">Clear</button>
+              </div>
+
+              <div id="transcribeStatus" style="margin-top: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--text-muted); background: #f6fbf4;">
+                Ready to transcribe
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>📝 Transcript Result</h2>
+              <textarea id="transcript" placeholder="Transcript will appear here..." style="min-height: 150px; font-family: 'Courier New', monospace; font-size: 13px;"></textarea>
+              <div class="button-group">
+                <button id="copyTranscriptBtn">Copy</button>
+                <button id="downloadTranscriptBtn">Download .txt</button>
+                <button id="sendTranscriptBtn">Send as Message</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.origin + '/api';
+
+    // State
+    let currentChat = null;
+    let currentMessage = null;
+    let currentContact = null;
+    let transcriptData = { text: '', speaker: '', timestamp: null };
+
+    // Tab navigation
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        tab.classList.add('active');
+        const panel = document.querySelector(`[data-panel="${tab.dataset.tab}"]`);
+        if (panel) panel.classList.add('active');
+
+        // Load data for each tab
+        if (tab.dataset.tab === 'chats') {
+          loadChats();
+        } else if (tab.dataset.tab === 'messages') {
+          if (currentChat) loadMessages(currentChat.id);
+        }
+      });
+    });
+
+    // ─── CHATS ───────────────────────────────────────────────────────────
+    async function loadChats(query = '') {
+      try {
+        const params = new URLSearchParams();
+        if (query) params.append('query', query);
+        params.append('limit', '50');
+
+        const response = await fetch(`${API_URL}/chats?${params}`);
+        const chats = await response.json();
+
+        const list = document.getElementById('chatsList');
+        if (!Array.isArray(chats) || chats.length === 0) {
+          list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">No chats found</div>';
+          return;
+        }
+
+        list.innerHTML = chats.map(chat => `
+          <div class="list-item" onclick="selectChat('${chat.jid}', '${chat.name}')">
+            <div class="list-item-title">${escape(chat.name)}</div>
+            <div class="list-item-subtitle">${chat.unread_count || 0} unread</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error loading chats:', err);
+        document.getElementById('chatsList').innerHTML = `<div style="padding: 20px; color: red;">${err.message}</div>`;
+      }
+    }
+
+    function selectChat(jid, name) {
+      currentChat = { id: jid, name };
+      document.querySelectorAll('#chatsList .list-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      event.target.closest('.list-item').classList.add('active');
+
+      const detail = document.getElementById('chatDetail');
+      detail.innerHTML = `
+        <div class="card">
+          <h2>${escape(name)}</h2>
+          <button onclick="loadMessages('${jid}')" class="primary" style="width: 100%;">Load Messages</button>
+        </div>
+      `;
+    }
+
+    // ─── MESSAGES ────────────────────────────────────────────────────────
+    async function loadMessages(jid) {
+      try {
+        const response = await fetch(`${API_URL}/messages?chat_jid=${jid}&limit=30`);
+        const messages = await response.json();
+
+        const list = document.getElementById('messagesList');
+        if (!Array.isArray(messages) || messages.length === 0) {
+          list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">No messages</div>';
+          return;
+        }
+
+        list.innerHTML = messages.map(msg => `
+          <div class="list-item" onclick="selectMessage('${msg.id}')">
+            <div class="list-item-title">${escape(msg.from_name || msg.from)}</div>
+            <div class="list-item-subtitle">${escape(msg.text?.substring(0, 50) || '[media]')}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error loading messages:', err);
+      }
+    }
+
+    function selectMessage(messageId) {
+      currentMessage = messageId;
+      event.target.closest('.list-item').classList.add('active');
+      // Load message context
+      fetchMessageContext(messageId);
+    }
+
+    async function fetchMessageContext(messageId) {
+      try {
+        const response = await fetch(`${API_URL}/messages/${messageId}/context?before=3&after=3`);
+        const data = await response.json();
+
+        const detail = document.getElementById('messageDetail');
+        if (data.messages && Array.isArray(data.messages)) {
+          detail.innerHTML = data.messages.map(msg => `
+            <div class="message-item">
+              <div class="message-meta">
+                <span>${escape(msg.from_name || msg.from)}</span>
+                <span>${new Date(msg.timestamp).toLocaleString()}</span>
+              </div>
+              <div class="message-text">${escape(msg.text || '[media]')}</div>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        console.error('Error fetching context:', err);
+      }
+    }
+
+    // ─── CONTACTS ────────────────────────────────────────────────────────
+    document.getElementById('contactSearch').addEventListener('input', debounce(async (e) => {
+      const query = e.target.value;
+      if (!query) return;
+
+      try {
+        const response = await fetch(`${API_URL}/contacts/search?query=${encodeURIComponent(query)}`);
+        const contacts = await response.json();
+
+        const list = document.getElementById('contactsList');
+        if (!Array.isArray(contacts) || contacts.length === 0) {
+          list.innerHTML = '<div style="padding: 20px; text-align: center;">No contacts found</div>';
+          return;
+        }
+
+        list.innerHTML = contacts.map(contact => `
+          <div class="list-item" onclick="selectContact('${contact.name}', '${contact.jid}')">
+            <div class="list-item-title">${escape(contact.name)}</div>
+            <div class="list-item-subtitle">${contact.jid}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error searching contacts:', err);
+      }
+    }, 300));
+
+    function selectContact(name, jid) {
+      currentContact = { name, jid };
+      const detail = document.getElementById('contactDetail');
+      detail.innerHTML = `
+        <div class="card">
+          <h2>${escape(name)}</h2>
+          <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);">JID: <code>${jid}</code></p>
+          <textarea id="messageToSend" placeholder="Type message to send..." style="margin-bottom: 8px;"></textarea>
+          <button onclick="sendMessage('${jid}')" class="primary" style="width: 100%;">Send Message</button>
+        </div>
+      `;
+    }
+
+    async function sendMessage(recipient) {
+      const messageEl = document.getElementById('messageToSend');
+      const message = messageEl.value.trim();
+      if (!message) return;
+
+      try {
+        const response = await fetch(`${API_URL}/messages/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recipient, message }),
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          messageEl.value = '';
+          alert('Message sent successfully');
+        } else {
+          alert('Failed to send: ' + result.message);
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    // ─── TRANSCRIPTION ───────────────────────────────────────────────────
+    document.getElementById('transcribeBtn').addEventListener('click', async () => {
+      const file = document.getElementById('audioFile').files[0];
+      const speaker = document.getElementById('speaker').value || 'Unknown Speaker';
+      const status = document.getElementById('transcribeStatus');
+
+      if (!file) {
+        status.textContent = '❌ Please select an audio file';
+        status.style.background = '#fff3f3';
+        status.style.borderColor = '#e9b4b4';
+        status.style.color = '#b91c1c';
+        return;
+      }
+
+      const form = new FormData();
+      form.append('audio', file);
+
+      status.innerHTML = '<span class="loading"></span> Transcribing...';
+      status.style.color = 'var(--text-muted)';
+      status.style.background = '#f6fbf4';
+
+      try {
+        const response = await fetch(`${API_URL}/transcribe`, {
+          method: 'POST',
+          body: form,
+        });
+        const data = await response.json();
+
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        transcriptData = {
+          text: data.transcript,
+          speaker,
+          timestamp: new Date().toLocaleString(),
+        };
+
+        document.getElementById('transcript').value = data.transcript;
+        status.textContent = `✅ Transcribed ${data.transcript.length} characters`;
+        status.style.background = '#ecf9f0';
+        status.style.borderColor = '#a7d5b3';
+        status.style.color = '#166534';
+      } catch (err) {
+        status.textContent = '❌ ' + err.message;
+        status.style.background = '#fff3f3';
+        status.style.borderColor = '#e9b4b4';
+        status.style.color = '#b91c1c';
+      }
+    });
+
+    document.getElementById('copyTranscriptBtn').addEventListener('click', async () => {
+      const text = document.getElementById('transcript').value;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('Copied to clipboard');
+      } catch (err) {
+        alert('Copy failed: ' + err.message);
+      }
+    });
+
+    document.getElementById('downloadTranscriptBtn').addEventListener('click', () => {
+      const text = document.getElementById('transcript').value;
+      if (!text) return;
+
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const filename = `transcript-${timestamp}.txt`;
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('sendTranscriptBtn').addEventListener('click', async () => {
+      if (!currentContact) {
+        alert('Please select a contact first');
+        return;
+      }
+      if (!transcriptData.text) {
+        alert('No transcript to send');
+        return;
+      }
+
+      const message = `[Transcribed by VoiceScript]\n\n${transcriptData.text}\n\n— ${transcriptData.speaker}`;
+      await sendMessage(currentContact.jid);
+    });
+
+    document.getElementById('clearTranscribeBtn').addEventListener('click', () => {
+      document.getElementById('audioFile').value = '';
+      document.getElementById('speaker').value = '';
+      document.getElementById('transcript').value = '';
+      document.getElementById('transcribeStatus').textContent = 'Ready to transcribe';
+      transcriptData = { text: '', speaker: '', timestamp: null };
+    });
+
+    // ─── UTILITIES ───────────────────────────────────────────────────────
+    function debounce(fn, delay) {
+      let timeout;
+      return (...args) => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    function escape(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Load initial data
+    loadChats();
+  </script>
+</body>
+</html>
