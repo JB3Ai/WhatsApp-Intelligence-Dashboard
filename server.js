@@ -8,10 +8,12 @@
 
 require('dotenv').config();
 
+const { GoogleGenerativeAI, SchemaType } = require('@google/generative-ai');
+const { createClient } = require('@supabase/supabase-js');
 const express = require('express');
 const cors = require('cors');
 const { spawn } = require('child_process');
-const { v4: uuidv4 } = require('uuid');
+const cron = require('node-cron');
 const fetch = require('node-fetch');
 const FormData = require('form-data');
 const multer = require('multer');
@@ -25,9 +27,63 @@ const {
   MCP_SERVER_PATH = 'C:\\Users\\jono\\.local\\bin\\uv.exe',
   MCP_CWD = path.resolve(__dirname, '..', 'whatsapp-mcp-server'),
   VOICESCRIPT_URL = 'http://localhost:3000',
+  GEMINI_API_KEY,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
 } = process.env;
 
 const MCP_ARGS = ['run', 'python', 'main.py'];
+
+// ── Gemini Autonomous Brain Setup ───────────────────────────────────────
+const brainSchema = {
+  type: SchemaType.OBJECT,
+  properties: {
+    action: {
+      type: SchemaType.STRING,
+      description: "One of: 'draft', 'create_task', 'label_only', 'ignore'",
+    },
+    reasoning: {
+      type: SchemaType.STRING,
+      description: 'Why Gemini made this decision',
+    },
+    draft_text: {
+      type: SchemaType.STRING,
+      description: 'The message to send back (if action is draft)',
+    },
+    label_action: {
+      type: SchemaType.STRING,
+      description: "Which color/tag to apply (e.g., 'Yellow/Lead', 'Red/Client', 'Green/Family')",
+    },
+    tasks_to_create: {
+      type: SchemaType.ARRAY,
+      items: { type: SchemaType.STRING },
+      description: 'List of task titles to add to Google Tasks based on the message',
+    },
+  },
+  required: ['action', 'reasoning'],
+};
+
+const SYSTEM_PROMPT = `You are the JB3Ai Autonomous Agent. Your job is to process WhatsApp messages, classify leads, manage tasks, and draft replies.
+RULES:
+1. NEW LEADS: If the message looks like an inquiry, set label_action to "Yellow/Lead" and draft a welcoming reply.
+2. TASKS: If the user (Jono) sends a voice note transcript or a client makes a request, extract the action items into 'tasks_to_create'.
+3. FAMILY/FRIENDS: If it's a personal chat, set label_action to 'Green/Family' and action to 'ignore'.
+4. BUSINESS FLOW: Draft highly professional, concise responses for all business queries.`;
+
+const genAI = GEMINI_API_KEY ? new GoogleGenerativeAI(GEMINI_API_KEY) : null;
+const model = genAI
+  ? genAI.getGenerativeModel({
+      model: 'gemini-1.5-pro',
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: brainSchema,
+      },
+    })
+  : null;
+
+const supabase = SUPABASE_URL && SUPABASE_ANON_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
 
 // ── State ───────────────────────────────────────────────────────────────
 let mcpProcess = null;
@@ -141,6 +197,166 @@ async function callMcpTool(toolName, args) {
   });
 }
 
+function extractMessages(result) {
+  if (Array.isArray(result)) {
+    return result;
+  }
+
+  if (Array.isArray(result?.messages)) {
+    return result.messages;
+  }
+
+  if (Array.isArray(result?.data)) {
+    return result.data;
+  }
+
+  if (Array.isArray(result?.items)) {
+    return result.items;
+  }
+
+  return [];
+}
+
+function getMessageText(message) {
+  return (
+    message?.text ||
+    message?.content ||
+    message?.message ||
+    message?.body ||
+    message?.caption ||
+    ''
+  );
+}
+
+function getSenderName(message) {
+  return (
+    message?.from_name ||
+    message?.push_name ||
+    message?.sender_name ||
+    message?.notify_name ||
+    message?.chat_name ||
+    'Unknown Sender'
+  );
+}
+
+function isFromMe(message) {
+  return Boolean(message?.fromMe ?? message?.from_me ?? message?.is_from_me);
+}
+
+async function runAutonomousBrain() {
+  if (!mcpReady) {
+    console.log('[Brain] Skipping cycle, MCP not ready.');
+    return;
+  }
+
+  if (!model) {
+    console.log('[Brain] Skipping cycle, GEMINI_API_KEY not configured.');
+    return;
+  }
+
+  if (!supabase) {
+    console.log('[Brain] Skipping cycle, Supabase not configured.');
+    return;
+  }
+
+  console.log('[Brain] Gemini waking up to scan messages...');
+
+  try {
+    const recentMessagesResult = await callMcpTool('list_messages', { limit: 10 });
+    const recentMessages = extractMessages(recentMessagesResult);
+
+    if (recentMessages.length === 0) {
+      return;
+    }
+
+    const incomingMessages = recentMessages.filter((msg) => !isFromMe(msg));
+
+    for (const msg of incomingMessages) {
+      const messageId = msg?.id || msg?.message_id;
+      const chatJid = msg?.chat_jid || msg?.chatId || msg?.jid;
+      const senderName = getSenderName(msg);
+      const messageText = getMessageText(msg);
+
+      if (!messageId || !chatJid || !messageText) {
+        console.log('[Brain] Skipping message with missing id, chat, or text.');
+        continue;
+      }
+
+      const { data: existing, error: existingError } = await supabase
+        .from('processed_messages')
+        .select('id')
+        .eq('message_id', messageId)
+        .maybeSingle();
+
+      if (existingError) {
+        console.error('[Brain] Failed to check processed_messages:', existingError.message);
+        continue;
+      }
+
+      if (existing) {
+        continue;
+      }
+
+      console.log(`[Brain] Gemini analyzing message from ${senderName}...`);
+
+      const result = await model.generateContent(`
+${SYSTEM_PROMPT}
+
+Message Context:
+Sender: ${senderName}
+Content: "${messageText}"
+      `);
+
+      const decision = JSON.parse(result.response.text());
+      console.log('[Brain] Gemini Decision:', decision.action);
+
+      if (decision.label_action) {
+        await callMcpTool('set_chat_label', {
+          chat_jid: chatJid,
+          label: decision.label_action,
+        });
+      }
+
+      if (Array.isArray(decision.tasks_to_create) && decision.tasks_to_create.length > 0) {
+        for (const task of decision.tasks_to_create) {
+          await callMcpTool('create_google_task', {
+            title: task,
+            notes: `From WA: ${senderName}`,
+          });
+          console.log(`[Brain] Task created: ${task}`);
+        }
+      }
+
+      if (decision.action === 'draft' && decision.draft_text) {
+        const { error: draftError } = await supabase.from('message_drafts').insert({
+          message_id: messageId,
+          chat_jid: chatJid,
+          sender_name: senderName,
+          original_message: messageText,
+          draft_response: decision.draft_text,
+          status: 'pending',
+        });
+
+        if (draftError) {
+          console.error('[Brain] Failed to store draft:', draftError.message);
+        }
+      }
+
+      const { error: processedError } = await supabase
+        .from('processed_messages')
+        .insert({ message_id: messageId });
+
+      if (processedError) {
+        console.error('[Brain] Failed to mark message processed:', processedError.message);
+      }
+    }
+  } catch (error) {
+    console.error('[Brain] Error in Gemini autonomous cycle:', error);
+  }
+}
+
+cron.schedule('*/5 * * * *', runAutonomousBrain);
+
 // ── REST API Endpoints ───────────────────────────────────────────────────
 
 // Health check
@@ -150,6 +366,7 @@ app.get('/api/health', (req, res) => {
     mcp: mcpReady ? 'connected' : 'disconnected',
     mcpCwd: MCP_CWD,
     voicescript: VOICESCRIPT_URL,
+    brain: model && supabase ? 'configured' : 'partial',
   });
 });
 

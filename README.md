@@ -2,6 +2,8 @@
 
 A unified web interface for browsing WhatsApp chats, messages, contacts, and transcribing audio files. Integrates the WhatsApp Bridge, MCP server, and VoiceScript transcription service.
 
+It also includes a Gemini-powered autonomous "brain" that can review recent incoming messages every 5 minutes, apply labels through MCP, create Google Tasks through MCP, and save draft replies into Supabase for approval.
+
 ## Architecture
 
 ```
@@ -86,6 +88,9 @@ Edit `.env` if your paths differ:
 - `MCP_SERVER_PATH` - Path to `uv.exe`
 - `MCP_CWD` - Path to `whatsapp-mcp-server` directory
 - `VOICESCRIPT_URL` - VoiceScript server URL (default http://localhost:3000)
+- `GEMINI_API_KEY` - Google Gemini API key for the autonomous brain
+- `SUPABASE_URL` - Supabase project URL
+- `SUPABASE_ANON_KEY` - Supabase anon key used to store processed messages and reply drafts
 
 ### 3. Start Dashboard
 
@@ -215,6 +220,18 @@ This uses `nodemon` to auto-reload the server on file changes.
    - Add Express route in `server.js`
    - Optionally wrap MCP tool calls
    - Test with `curl` or frontend
+
+### Autonomous Brain
+
+- Runs every 5 minutes using `node-cron`
+- Pulls the latest WhatsApp messages through `list_messages`
+- Uses Gemini structured JSON output to decide whether to:
+  - create a draft reply
+  - create Google Tasks through MCP
+  - apply a chat label through MCP
+  - ignore personal/family chats
+- Stores processed message IDs in Supabase table `processed_messages`
+- Stores pending AI drafts in Supabase table `message_drafts`
 
 ## Notes
 
