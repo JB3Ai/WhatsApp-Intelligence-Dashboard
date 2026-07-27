@@ -1,4 +1,28 @@
-# WhatsApp Intelligence Dashboard
+<div align="center">
+
+# JB³ InvestigatorAi
+
+### A structured workspace for reviewing exported conversations, audio, media and timelines.
+
+[![JB3](https://img.shields.io/badge/JB%C2%B3-jb3ai.com-22324A?style=for-the-badge)](https://jb3ai.com)
+![Status](https://img.shields.io/badge/STATUS-PROTOTYPE-F2A900?style=for-the-badge)
+[![Profile](https://img.shields.io/badge/FOUNDER-JONATHAN_BLACKBURN-6C63FF?style=for-the-badge)](https://github.com/JB3Ai)
+
+</div>
+
+---
+
+## Overview
+
+JB³ InvestigatorAi is the product direction represented by this WhatsApp Intelligence Dashboard repository. It brings chat browsing, message search, contact context, audio transcription, media handling and human-reviewed AI assistance into one investigative workspace.
+
+The system is intended to reduce the time required to organise communication records while preserving a clear distinction between source material, machine-generated interpretation and conclusions approved by an accountable human reviewer.
+
+> This software is an investigative support tool. It does not establish authenticity, guilt, legal admissibility or evidential weight on its own.
+
+## Privacy and Responsible Use
+
+Use the system only with lawful authority and appropriate consent. WhatsApp data, contact information, audio, media and transcripts may contain sensitive personal information. Apply access control, retention rules, secure storage, source preservation and applicable privacy or evidentiary procedures before using the output operationally.
 
 A unified web interface for browsing WhatsApp chats, messages, contacts, and transcribing audio files. Integrates the WhatsApp Bridge, MCP server, and VoiceScript transcription service.
 
@@ -243,3 +267,31 @@ This uses `nodemon` to auto-reload the server on file changes.
 ## License
 
 See parent project LICENSE
+
+
+---
+
+## Support the Build
+
+JB³ develops practical AI and public-impact technology from Pretoria, South Africa. Sponsorship helps fund development time, model access, infrastructure, testing equipment and the path from prototype to reliable release.
+
+<div align="center">
+
+[![PayBru](https://img.shields.io/badge/PAYBRU-BECOME_A_FOUNDING_SPONSOR-00A9A5?style=for-the-badge)](https://paybru.co.za/communities/jonoblackburn-become-a-founding-sponsor)
+[![Ko-fi](https://img.shields.io/badge/KO--FI-SUPPORT_THE_BUILD-FF5E5B?style=for-the-badge)](https://ko-fi.com/D0K721OP8E)
+[![PayPal](https://img.shields.io/badge/PAYPAL-SPONSOR_VIA_PAYPAL-003087?style=for-the-badge)](https://paypal.me/jonoblackburnza)
+[![Buy Me a Coffee](https://img.shields.io/badge/BUY_ME_A_COFFEE-SUPPORT_JB%C2%B3-FFDD00?style=for-the-badge&logoColor=000000)](https://buymeacoffee.com/jb3ai)
+
+</div>
+
+> Sponsorship supports development. It does not purchase equity, ownership, influence over investigative outputs or preferential access to sensitive information.
+
+**[Explore JB³](https://jb3ai.com)** · **[Meet Jonathan Blackburn](https://www.jonoblackburn.com)** · **[Book a conversation](https://jb3ai.com/book)** · **[Email](mailto:jono@jb3ai.com)**
+
+<div align="center">
+
+**Part of the JB³ / OS³ ecosystem**
+
+*Fall. Rise. Rebuild. Evolve.*
+
+</div>
